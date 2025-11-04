@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculator — CSS recreation</title>
+  <style>
+    :root{
+      --bg:#f6f7ee;
+      --mint:#c8f1e3;
+      --cream:#fbf7ef;
+      --card-shadow: rgba(28,40,30,0.18);
+      --button-shadow: rgba(0,0,0,0.12);
+      --accent:#2b2b23;
+      --muted:#6b6b63;
+      --radius:14px;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    html,body{height:100%;}
+    body{
+      margin:0;
+      background: radial-gradient(800px 600px at 10% 20%, #eaf5ec 0%, transparent 35%),
+                  radial-gradient(700px 500px at 90% 80%, #f3f6f0 0%, transparent 30%),
+                  var(--bg);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:40px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Calculator wrapper */
+    .calc {
+      width: 300px;
+      max-width:90vw;
+      border-radius:22px;
+      background: linear-gradient(180deg, #fff 0%, #fbfbf9 100%);
+      box-shadow: 6px 12px 0px var(--card-shadow);
+      padding:16px;
+      position:relative;
+      border:2px solid rgba(38,42,36,0.06);
+      overflow:hidden;
+    }
+
+    /* top rounded corner "page curl" */
+    .calc::after{
+      content:'';
+      position:absolute;
+      right:8px;
+      top:6px;
+      width:30px;height:30px;
+      border-radius:6px 0 6px 0;
+      background:linear-gradient(180deg, rgba(0,0,0,0.02), transparent);
+      transform: rotate(10deg);
+    }
+
+    /* Display */
+    .display{
+      background:var(--cream);
+      border-radius:12px;
+      padding:18px 16px;
+      margin-bottom:14px;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.02);
+    }
+    .display .big{
+      font-size:36px;
+      font-weight:700;
+      color:var(--accent);
+      line-height:1;
+      text-align:right;
+    }
+    .display .small{
+      font-size:12px;
+      color:var(--muted);
+      text-align:right;
+      margin-top:6px;
+    }
+
+    /* keypad background panel */
+    .panel{
+      background: linear-gradient(180deg, var(--mint), #c7f0e2 100%);
+      border-radius:12px;
+      padding:18px;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.04) inset;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:12px;
+    }
+
+    .btn{
+      background:var(--cream);
+      border-radius:12px;
+      padding:14px 10px;
+      text-align:center;
+      font-weight:600;
+      box-shadow: 0 6px 0 var(--button-shadow);
+      border:1px solid rgba(0,0,0,0.04);
+      cursor:pointer;
+      user-select:none;
+      transition: transform 120ms ease, box-shadow 120ms ease;
+      color:var(--accent);
+      font-size:15px;
+    }
+    .btn:active{transform:translateY(4px); box-shadow:none;}
+
+    .btn.operator{font-weight:700}
+    .btn.wide{grid-column: span 2;}
+    .btn.result{
+      background:linear-gradient(180deg,#efefef,#f7f7f5);
+      font-weight:800;
+      font-size:15px;
+    }
+
+    /* small rounded numbers style */
+    .btn.kb{border-radius:12px;}
+
+    /* make keyboard visually inset using inner shadow illusion */
+    .panel .btn{box-shadow: 0 6px 0 rgba(0,0,0,0.06);}
+
+    /* responsive */
+    @media (max-width:420px){
+      .calc{width:260px}
+      .display .big{font-size:30px}
+    }
+
+    /* utility to visually match the sample layout */
+    .spacer{height:6px}
+
+  </style>
+</head>
+<body>
+  <main class="calc" role="application" aria-label="Kalkulator">
+    <section class="display" aria-hidden>
+      <div id="resultDisplay" class="big">0</div>
+      <div id="expressionDisplay" class="small"></div>
+    </section>
+
+    <section class="panel">
+      <div class="grid">
+<div class="btn kb" data-action="del">DEL</div>
+<div class="btn kb" data-action="log">LOG</div>
+<div class="btn kb" data-value="∞">∞</div>
+<div class="btn kb operator" data-value="/">÷</div>
+
+
+<div class="btn kb" data-value="1">1</div>
+<div class="btn kb" data-value="2">2</div>
+<div class="btn kb" data-value="3">3</div>
+<div class="btn kb operator" data-value="*">×</div>
+
+
+<div class="btn kb" data-value="4">4</div>
+<div class="btn kb" data-value="5">5</div>
+<div class="btn kb" data-value="6">6</div>
+<div class="btn kb operator" data-value="+">+</div>
+
+
+<div class="btn kb" data-value="7">7</div>
+<div class="btn kb" data-value="8">8</div>
+<div class="btn kb" data-value="9">9</div>
+<div class="btn kb operator" data-value="-">-</div>
+
+
+<div class="btn wide result" data-action="result">RESULT</div>
+<div class="btn kb" data-value="0">0</div>
+<div class="btn kb" data-value=".">,</div>
+</div>
+    </section>
+  </main>
+  <script>
+    const resultDisplay = document.getElementById('resultDisplay');
+const expressionDisplay = document.getElementById('expressionDisplay');
+const buttons = document.querySelectorAll('.btn');
+
+
+let expression = '';
+
+
+buttons.forEach(btn => {
+btn.addEventListener('click', () => {
+const value = btn.dataset.value;
+const action = btn.dataset.action;
+
+
+if (action === 'del') {
+expression = expression.slice(0, -1);
+expressionDisplay.textContent = expression;
+return;
+}
+
+
+if (action === 'log') {
+try {
+const num = parseFloat(expression);
+const res = Math.log10(num);
+resultDisplay.textContent = isNaN(res) ? 'Error' : res;
+} catch {
+resultDisplay.textContent = 'Error';
+}
+return;
+}
+
+
+if (action === 'result') {
+try {
+const res = eval(expression.replace('∞', 'Infinity'));
+resultDisplay.textContent = res;
+} catch {
+resultDisplay.textContent = 'Error';
+}
+return;
+}
+
+
+if (value) {
+expression += value;
+expressionDisplay.textContent = expression;
+}
+});
+});
+  </script>
+</body>
+</html>
